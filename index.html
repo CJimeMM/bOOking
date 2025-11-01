@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recomendador de Libros</title>
+  <style>
+    /* Material-like palette: azul, amarillo, magenta. White lines and shapes to contrast. */
+    :root{
+      --azul:#1565c0; /* vivid blue */
+      --amarillo:#ffca28; /* vivid yellow */
+      --magenta:#d81b60; /* vivid magenta */
+      --bg: linear-gradient(135deg,var(--azul), #7c4dff 50%, var(--magenta));
+      --card-bg: rgba(255,255,255,0.95);
+      --glass: rgba(255,255,255,0.06);
+      --text-light: #ffffff;
+      --text-dark: #111;
+      --accent-line: rgba(255,255,255,0.85);
+      --shadow: 0 6px 18px rgba(2,6,23,0.35);
+      --radius: 14px;
+      font-family: Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text-light)}
+
+    /* Container */
+    .app{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+      box-sizing:border-box;
+    }
+
+    .card{
+      width:100%;
+      max-width:1100px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border-radius:20px;
+      padding:20px;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(6px);
+      box-sizing:border-box;
+    }
+
+    header{
+      display:flex;gap:16px;align-items:center;margin-bottom:18px;
+    }
+    .logo{
+      width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(135deg,var(--amarillo), var(--magenta));
+      color:var(--text-dark);font-weight:700;font-size:20px;box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      border:3px solid rgba(255,255,255,0.2);
+    }
+    h1{margin:0;font-size:20px;color:var(--text-light)}
+    p.lead{margin:0;color:rgba(255,255,255,0.9)}
+
+    /* Layout panels */
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+    /* Input panel */
+    .panel{background:var(--card-bg);color:var(--text-dark);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.06)}
+    label{display:block;font-weight:600;margin-bottom:8px}
+    textarea{width:100%;min-height:120px;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,0.08);resize:vertical;font-size:15px}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:12px}
+    button.primary{background:var(--azul);color:white;border:none;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600;box-shadow:0 6px 12px rgba(21,101,192,0.28)}
+    button.ghost{background:transparent;border:2px solid rgba(0,0,0,0.06);padding:10px 14px;border-radius:10px;cursor:pointer}
+
+    /* Results panel */
+    .results{background:transparent;padding:12px;border-radius:12px;color:var(--text-light)}
+    .results-list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+    .book-card{background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);display:flex;gap:12px;align-items:flex-start}
+    .rank{min-width:42px;height:42px;border-radius:10px;background:var(--amarillo);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--text-dark);font-size:18px}
+    .book-info{flex:1}
+    .title{font-weight:800;margin:0 0 6px 0;color:white}
+    .meta{font-size:13px;color:rgba(255,255,255,0.85);margin-bottom:8px}
+    .synopsis{font-size:14px;color:rgba(255,255,255,0.92)}
+
+    /* Refine panel */
+    .refine{background:var(--card-bg);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);color:var(--text-dark)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--magenta);color:white;cursor:pointer;font-weight:600;border:2px solid rgba(255,255,255,0.06)}
+    .small{font-size:13px;color:rgba(0,0,0,0.7)}
+
+    footer{margin-top:14px;display:flex;gap:12px;align-items:center}
+
+    /* white decorative lines */
+    .decor-line{height:3px;background:var(--accent-line);border-radius:8px;margin:12px 0}
+
+    /* Responsiveness */
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
+      header{flex-direction:column;align-items:flex-start;gap:6px}
+      .logo{width:56px;height:56px}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card" role="main">
+      <header>
+        <div class="logo">RL</div>
+        <div>
+          <h1>Recomendador de Libros</h1>
+          <p class="lead">Describe lo que buscas —género, estado de ánimo, temas o palabras clave— y obtén recomendaciones personalizadas.</p>
+        </div>
+      </header>
+
+      <div class="decor-line" aria-hidden="true"></div>
+
+      <div class="grid">
+        <!-- Input panel -->
+        <section class="panel" aria-labelledby="buscar-label">
+          <label id="buscar-label">¿Qué te interesa leer?</label>
+          <textarea id="query" placeholder="Ej: novelas históricas con protagonistas femeninas, o ciencia ficción filosófica, o algo para leer después de una ruptura..."></textarea>
+          <div class="actions">
+            <button class="primary" id="buscarBtn">Buscar recomendaciones</button>
+            <button class="ghost" id="limpiarBtn">Limpiar</button>
+            <div style="margin-left:auto;color:rgba(0,0,0,0.6);font-weight:600;padding:8px;border-radius:8px;background:linear-gradient(90deg,var(--amarillo),var(--magenta));color:#111">Material • Vivo</div>
+          </div>
+
+          <footer style="margin-top:8px">
+            <div class="small">Sugerencia: escribe emociones, autores que te gustan o palabras clave —el primer resultado será la mejor recomendación—</div>
+          </footer>
+        </section>
+
+        <!-- Results + refine -->
+        <aside>
+          <div class="results" aria-live="polite">
+            <label style="font-weight:700;display:block;margin-bottom:8px">Sugerencias</label>
+            <div id="resultsList" class="results-list">
+              <!-- Book cards injected here -->
+            </div>
+          </div>
+
+          <div style="height:14px"></div>
+
+          <div class="refine">
+            <label style="font-weight:700;display:block;margin-bottom:8px">¿No te convencen? Afina la búsqueda</label>
+            <div class="chips" id="sampleChips">
+              <!-- chips injected -->
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+              <button class="primary" id="openMore">Volver a intentar</button>
+              <button class="ghost" id="showAll">Mostrar más libros</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simple in-memory "catalogo" de libros. Cada libro tiene tags para matching.
+    const BOOKS = [
+      {title:"La noche de los tiempos", author:"Antonio Muñoz Molina", genre:"Novela histórica", pages:432, synopsis:"Una novela que entrelaza memoria personal y eventos históricos, sobre la fragilidad de los recuerdos.", tags:["memoria","historia","personal","España","olvido","realismo"]},
+      {title:"El infinito en un junco", author:"Irene Vallejo", genre:"Ensayo literario", pages:384, synopsis:"Historia de los libros y la lectura desde la Antigüedad hasta hoy; erudita y apasionada.", tags:["ensayo","libros","historia","lectura","cultura"]},
+      {title:"Ficciones", author:"Jorge Luis Borges", genre:"Cuentos", pages:224, synopsis:"Colección de relatos breves que exploran el tiempo, la identidad y los laberintos de la mente.", tags:["cuento","filosofia","laberinto","identidad","realismo_magico"]},
+      {title:"Sapiens", author:"Yuval Noah Harari", genre:"Divulgación", pages:512, synopsis:"Breve historia de la humanidad: cómo evolucionamos socialmente y culturalmente.", tags:["historia","divulgacion","humanidad","ciencia"]},
+      {title:"1984", author:"George Orwell", genre:"Distopía", pages:328, synopsis:"Clásico sobre vigilancia, poder y manipulación de la verdad; inquietante y potente.", tags:["distopia","politica","vigilancia","sociedad"]},
+      {title:"El túnel", author:"Ernesto Sabato", genre:"Novela psicológica", pages:176, synopsis:"Un descenso a la obsesión amorosa y la percepción distorsionada del protagonista.", tags:["psicologia","obsesion","amor","intenso"]},
+      {title:"La invención de la naturaleza", author:"Andrea Wulf", genre:"Biografía / Historia", pages:448, synopsis:"La vida de Alexander von Humboldt y su influencia en nuestra comprensión de la naturaleza.", tags:["naturaleza","biografia","ciencia","viaje"]},
+      {title:"El cuento de la criada", author:"Margaret Atwood", genre:"Distopía", pages:368, synopsis:"Una obra sobre control social, género y resistencia en un régimen totalitario.", tags:["distopia","feminismo","sociedad","politica"]},
+      {title:"Crónicas marcianas", author:"Ray Bradbury", genre:"Ciencia ficción", pages:256, synopsis:"Relatos que combinan nostalgia, colonización y la soledad humana en Marte.", tags:["ciencia ficcion","nostalgia","marte","colonia"]},
+      {title:"La mujer habitada", author:"Gioconda Belli", genre:"Novela feminista", pages:320, synopsis:"Novela donde lo político y lo íntimo se entrelazan en la lucha por la libertad.", tags:["feminismo","politica","intimo","lucha"]},
+      {title:"Los detectives salvajes", author:"Roberto Bolaño", genre:"Novela contemporánea", pages:624, synopsis:"Una novela coral sobre poetas, búsqueda y promesas incumplidas en la literatura latinoamericana.", tags:["poesia","vanguardia","literatura","mexico","busqueda"]},
+      {title:"La elegancia del erizo", author:"Muriel Barbery", genre:"Novela filosófica", pages:352, synopsis:"Personajes que reflexionan sobre belleza, vida y los pequeños sentidos que la sostienen.", tags:["filosofia","vida","belleza","cotidiano"]}
+    ];
+
+    // Sample chips to help refine searches
+    const SUGGESTED_CHIPS = ["historia","memoria","feminismo","distopía","ciencia ficción","ensayo","romance","obsesión","naturaleza","psicológico"];
+
+    // DOM
+    const queryEl = document.getElementById('query');
+    const buscarBtn = document.getElementById('buscarBtn');
+    const limpiarBtn = document.getElementById('limpiarBtn');
+    const resultsList = document.getElementById('resultsList');
+    const sampleChips = document.getElementById('sampleChips');
+    const openMore = document.getElementById('openMore');
+    const showAll = document.getElementById('showAll');
+
+    // Inicializar chips
+    SUGGESTED_CHIPS.forEach(chipText=>{
+      const c = document.createElement('button');
+      c.className='chip';
+      c.type='button';
+      c.innerText = chipText;
+      c.addEventListener('click', ()=>{
+        // append to query and run
+        if(queryEl.value.trim()) queryEl.value += ' ' + chipText;
+        else queryEl.value = chipText;
+        doSearch();
+      });
+      sampleChips.appendChild(c);
+    });
+
+    limpiarBtn.addEventListener('click', ()=>{ queryEl.value=''; resultsList.innerHTML=''; });
+    buscarBtn.addEventListener('click', doSearch);
+    openMore.addEventListener('click', doSearch);
+    showAll.addEventListener('click', ()=>{ renderResults(currentResults, {max:10}); });
+
+    let currentResults = [];
+
+    function normalize(t){
+      return t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+    }
+
+    function tokenize(text){
+      return normalize(text).split(/[^\p{L}0-9]+/u).filter(Boolean);
+    }
+
+    function scoreBook(book, tokens){
+      let score = 0;
+      const hay = (str)=>tokens.some(t=> str.includes(t));
+      const title = normalize(book.title);
+      const author = normalize(book.author);
+      const genre = normalize(book.genre);
+      const synopsis = normalize(book.synopsis);
+      const tags = book.tags.map(t=>normalize(t));
+
+      // exact token matches in title/author/genre/tags/synopsis
+      for(const t of tokens){
+        if(title.includes(t)) score += 20;
+        if(author.includes(t)) score += 18;
+        if(genre.includes(t)) score += 14;
+        if(tags.some(tag=>tag.includes(t))) score += 16;
+        if(synopsis.includes(t)) score += 8;
+      }
+
+      // small boost if multiple tokens match
+      if(tokens.length>1){
+        const matchedFields = [title,author,genre,synopsis].filter(s=>hay(s)).length;
+        score += matchedFields*3;
+      }
+
+      // favour shorter distance between token and genre keywords (simple heuristic)
+      // also prefer books with matching tags count
+      const tagMatches = tokens.reduce((n,t)=> n + (tags.some(tag=>tag.includes(t))?1:0), 0);
+      score += tagMatches*6;
+
+      // small length penalty to diversify
+      score += Math.max(0, 6 - Math.min(6, Math.round(book.pages/200)));
+
+      // fallback small random to break ties
+      score += Math.random()*1.2;
+      return score;
+    }
+
+    function doSearch(){
+      const q = queryEl.value.trim();
+      if(!q){
+        // show popular or pick 3 default
+        currentResults = BOOKS.slice(0,3);
+        renderResults(currentResults, {min:3});
+        return;
+      }
+      const tokens = tokenize(q);
+      // score each book
+      const scored = BOOKS.map(b=>({book:b, score:scoreBook(b,tokens)}));
+      scored.sort((a,b)=>b.score - a.score);
+      // keep between 3 and 10
+      const count = Math.min(10, Math.max(3, Math.ceil(scored.length * 0.6)));
+      currentResults = scored.slice(0,count).map(s=>s.book);
+      renderResults(currentResults, {max:10});
+    }
+
+    function renderResults(list, opts={max:10}){
+      resultsList.innerHTML='';
+      if(!list || list.length===0){
+        const no = document.createElement('div');
+        no.className='panel';
+        no.innerText = 'No hemos encontrado coincidencias. Intenta ser más específico o utiliza los chips abajo.';
+        resultsList.appendChild(no);
+        return;
+      }
+      const max = Math.min(opts.max||10, list.length);
+      for(let i=0;i<max;i++){
+        const b = list[i];
+        const card = document.createElement('div');
+        card.className='book-card';
+
+        const rank = document.createElement('div'); rank.className='rank'; rank.innerText = i+1;
+        const info = document.createElement('div'); info.className='book-info';
+        const t = document.createElement('h3'); t.className='title'; t.innerText = b.title;
+        const m = document.createElement('div'); m.className='meta'; m.innerText = `${b.author} • ${b.genre} • ${b.pages} páginas`;
+        const s = document.createElement('div'); s.className='synopsis'; s.innerText = b.synopsis;
+
+        info.appendChild(t); info.appendChild(m); info.appendChild(s);
+        card.appendChild(rank); card.appendChild(info);
+        resultsList.appendChild(card);
+      }
+
+      // subtle highlight of the top recommendation
+      if(resultsList.firstChild){
+        resultsList.firstChild.style.border = '2px solid white';
+        resultsList.firstChild.style.boxShadow = '0 10px 30px rgba(0,0,0,0.4)';
+      }
+    }
+
+    // on load show default suggestions
+    (function init(){
+      // placeholder examples in query
+      queryEl.placeholder = 'Ej: ficción especulativa + reflexiones filosóficas, o memorias familiares, o algo ligero y humorístico';
+      renderResults(BOOKS.slice(0,3), {max:3});
+    })();
+
+    // keyboard enter to search (ctrl+enter or cmd+enter)
+    queryEl.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey||e.metaKey) && e.key==='Enter') doSearch();
+    });
+
+  </script>
+</body>
+</html>
